@@ -57,7 +57,6 @@ jobs:
             unzip -q /tmp/unzip/config.armeabi_v7a.apk -d /tmp/split_v7a
             if [ -d /tmp/split_v7a/lib ]; then mkdir -p /tmp/out/lib; cp -a /tmp/split_v7a/lib/. /tmp/out/lib/; fi
             if [ -d /tmp/split_v7a/assets ]; then mkdir -p /tmp/out/assets; cp -a /tmp/split_v7a/assets/. /tmp/out/assets/; fi
-            if [ -d /tmp/split_v7a/res ]; then cp -a /tmp/split_v7a/res/. /tmp/out/res/; fi
           fi
           if [ -f /tmp/unzip/config.en.apk ]; then
             mkdir -p /tmp/split_en

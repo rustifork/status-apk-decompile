@@ -1,0 +1,72 @@
+name: Apktool Rebuild
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install apktool
+        run: |
+          curl -sL -o /tmp/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          printf '#!/bin/sh\nexec java -jar /tmp/apktool.jar "$@"\n' > /tmp/apktool
+          chmod +x /tmp/apktool
+
+      - name: Download APK
+        run: |
+          curl -sL -A "Mozilla/5.0 (Android 13; Mobile) AppleWebKit/537.36" \
+            "https://d.apkpure.com/b/APK/link.socialai.app?version=latest" \
+            -o /tmp/status.apk
+          mkdir -p /tmp/unzip
+          unzip -q /tmp/status.apk -d /tmp/unzip
+          ls -lh /tmp/unzip/link.socialai.app.apk
+
+      - name: Decode
+        run: |
+          /tmp/apktool d -f -o /tmp/apktool_out /tmp/unzip/link.socialai.app.apk || true
+          echo "== decoded =="
+          ls /tmp/apktool_out | head -20 || true
+
+      - name: Build
+        run: |
+          /tmp/apktool b -o /tmp/rebuilt-unsigned.apk /tmp/apktool_out || true
+          ls -lh /tmp/rebuilt-unsigned.apk || true
+
+      - name: Sign debug
+        run: |
+          if [ -f /tmp/rebuilt-unsigned.apk ]; then
+            keytool -genkeypair -alias debug -keyalg RSA -keysize 2048 -validity 10000 \
+              -keystore /tmp/debug.keystore -storepass android -keypass android \
+              -dname "CN=debug,O=debug,C=US"
+            jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+              -keystore /tmp/debug.keystore -storepass android -keypass android \
+              /tmp/rebuilt-unsigned.apk debug || true
+            "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/$(ls ${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools | tail -1)/zipalign" -f 4 /tmp/rebuilt-unsigned.apk /tmp/rebuilt.apk || cp /tmp/rebuilt-unsigned.apk /tmp/rebuilt.apk
+            ls -lh /tmp/rebuilt.apk || true
+          else
+            echo "NO_APK_BUILT"
+          fi
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rebuilt-apk
+          path: |
+            /tmp/rebuilt.apk
+            /tmp/rebuilt-unsigned.apk
+          if-no-files-found: ignore
+          retention-days: 7

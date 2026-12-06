@@ -1,0 +1,64 @@
+name: Decompile APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download jadx
+        run: |
+          curl -sL -o /tmp/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.5/jadx-1.5.5.zip
+          unzip -q /tmp/jadx.zip -d /tmp/jadx
+          chmod +x /tmp/jadx/bin/jadx
+
+      - name: Download APK
+        run: |
+          curl -sL -A "Mozilla/5.0 (Android 13; Mobile) AppleWebKit/537.36" \
+            "https://d.apkpure.com/b/APK/link.socialai.app?version=latest" \
+            -o /tmp/status.apk
+          ls -lh /tmp/status.apk
+          python3 -c "b=open('/tmp/status.apk','rb').read(4); assert b[:2]==b'PK', b"
+
+      - name: Unpack bundle
+        run: |
+          mkdir -p /tmp/unzip
+          unzip -q /tmp/status.apk -d /tmp/unzip
+          ls -lh /tmp/unzip/
+
+      - name: Decompile
+        run: |
+          mkdir -p out
+          /tmp/jadx/bin/jadx -j 4 --show-bad-code -d out /tmp/unzip/link.socialai.app.apk || true
+          echo "== counts =="
+          find out/sources -type f -name '*.java' | wc -l || true
+          du -sh out || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: status-decompiled
+          path: out/
+          retention-days: 7
+
+      - name: Commit decompiled sources
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B decompiled
+          find out -type f -name '*.java' | wc -l > DECOMPILED_COUNT.txt || true
+          git add -f out DECOMPILED_COUNT.txt
+          git commit -m "decompiled status apk (jadx)" || echo "nothing to commit"
+          git push -f origin decompiled

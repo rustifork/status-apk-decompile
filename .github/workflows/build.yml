@@ -19,9 +19,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Download jadx
         run: |
           curl -sL -o /tmp/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.5/jadx-1.5.5.zip
@@ -51,6 +48,7 @@ jobs:
       - name: Try Gradle build
         working-directory: /tmp/out
         run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           if [ -f gradlew ]; then chmod +x gradlew; ./gradlew assembleDebug --stacktrace || true; fi
           if [ ! -f gradlew ] && [ -f build.gradle ]; then gradle assembleDebug --stacktrace || true; fi
           if [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then echo "NO_GRADLE_PROJECT"; fi

@@ -1,0 +1,68 @@
+name: Try Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Download jadx
+        run: |
+          curl -sL -o /tmp/jadx.zip https://github.com/skylot/jadx/releases/download/v1.5.5/jadx-1.5.5.zip
+          unzip -q /tmp/jadx.zip -d /tmp/jadx
+          chmod +x /tmp/jadx/bin/jadx
+
+      - name: Download APK
+        run: |
+          curl -sL -A "Mozilla/5.0 (Android 13; Mobile) AppleWebKit/537.36" \
+            "https://d.apkpure.com/b/APK/link.socialai.app?version=latest" \
+            -o /tmp/status.apk
+          ls -lh /tmp/status.apk
+
+      - name: Unpack bundle
+        run: |
+          mkdir -p /tmp/unzip
+          unzip -q /tmp/status.apk -d /tmp/unzip
+          ls -lh /tmp/unzip/
+
+      - name: Export Gradle project
+        run: |
+          /tmp/jadx/bin/jadx -e -j 4 --show-bad-code -d /tmp/out /tmp/unzip/link.socialai.app.apk || true
+          echo "== exported =="
+          find /tmp/out -maxdepth 2 -type f | head -30 || true
+          ls -la /tmp/out || true
+
+      - name: Try Gradle build
+        working-directory: /tmp/out
+        run: |
+          if [ -f gradlew ]; then chmod +x gradlew; ./gradlew assembleDebug --stacktrace || true; fi
+          if [ ! -f gradlew ] && [ -f build.gradle ]; then gradle assembleDebug --stacktrace || true; fi
+          if [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then echo "NO_GRADLE_PROJECT"; fi
+
+      - name: Upload build output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-attempt
+          path: |
+            /tmp/out/*.apk
+            /tmp/out/**/*.apk
+            /tmp/out/build/**
+          if-no-files-found: ignore
+          retention-days: 7

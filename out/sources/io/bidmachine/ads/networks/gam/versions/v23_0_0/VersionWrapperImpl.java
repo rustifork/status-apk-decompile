@@ -1,0 +1,135 @@
+package io.bidmachine.ads.networks.gam.versions.v23_0_0;
+
+import android.content.Context;
+import android.text.TextUtils;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.VersionInfo;
+import io.bidmachine.AdsFormat;
+import io.bidmachine.ads.networks.gam.GAMLoader;
+import io.bidmachine.ads.networks.gam.GAMUnitData;
+import io.bidmachine.ads.networks.gam.InternalGAMAd;
+import io.bidmachine.ads.networks.gam.versions.BaseVersionWrapper;
+import io.bidmachine.utils.version.Version;
+
+/* JADX INFO: loaded from: classes4.dex */
+public class VersionWrapperImpl extends BaseVersionWrapper {
+
+    static /* synthetic */ class a {
+
+        /* JADX INFO: renamed from: a, reason: collision with root package name */
+        static final /* synthetic */ int[] f10026a;
+
+        static {
+            int[] iArr = new int[AdsFormat.values().length];
+            f10026a = iArr;
+            try {
+                iArr[AdsFormat.Banner.ordinal()] = 1;
+            } catch (NoSuchFieldError unused) {
+            }
+            try {
+                f10026a[AdsFormat.Banner_320x50.ordinal()] = 2;
+            } catch (NoSuchFieldError unused2) {
+            }
+            try {
+                f10026a[AdsFormat.Banner_728x90.ordinal()] = 3;
+            } catch (NoSuchFieldError unused3) {
+            }
+            try {
+                f10026a[AdsFormat.Banner_300x250.ordinal()] = 4;
+            } catch (NoSuchFieldError unused4) {
+            }
+            try {
+                f10026a[AdsFormat.Interstitial.ordinal()] = 5;
+            } catch (NoSuchFieldError unused5) {
+            }
+            try {
+                f10026a[AdsFormat.InterstitialStatic.ordinal()] = 6;
+            } catch (NoSuchFieldError unused6) {
+            }
+            try {
+                f10026a[AdsFormat.InterstitialVideo.ordinal()] = 7;
+            } catch (NoSuchFieldError unused7) {
+            }
+            try {
+                f10026a[AdsFormat.Rewarded.ordinal()] = 8;
+            } catch (NoSuchFieldError unused8) {
+            }
+            try {
+                f10026a[AdsFormat.RewardedStatic.ordinal()] = 9;
+            } catch (NoSuchFieldError unused9) {
+            }
+            try {
+                f10026a[AdsFormat.RewardedVideo.ordinal()] = 10;
+            } catch (NoSuchFieldError unused10) {
+            }
+        }
+    }
+
+    public VersionWrapperImpl() {
+        super(21, new Version(23, 0, 0));
+    }
+
+    private boolean a(Context context) {
+        try {
+            if (context.getPackageManager().getApplicationInfo(context.getPackageName(), 128).metaData == null) {
+                return false;
+            }
+            return !TextUtils.isEmpty(r4.getString("com.google.android.gms.ads.APPLICATION_ID"));
+        } catch (Exception unused) {
+            return false;
+        }
+    }
+
+    @Override // io.bidmachine.ads.networks.gam.versions.VersionWrapper
+    public InternalGAMAd createAd(GAMLoader gamLoader, AdsFormat adsFormat, GAMUnitData gamUnitData) {
+        switch (a.f10026a[adsFormat.ordinal()]) {
+            case 1:
+            case 2:
+                return new c(gamLoader, adsFormat, gamUnitData, AdSize.BANNER);
+            case 3:
+                return new c(gamLoader, adsFormat, gamUnitData, AdSize.LEADERBOARD);
+            case 4:
+                return new c(gamLoader, adsFormat, gamUnitData, AdSize.MEDIUM_RECTANGLE);
+            case 5:
+            case 6:
+            case 7:
+                return new d(gamLoader, adsFormat, gamUnitData);
+            case 8:
+            case 9:
+            case 10:
+                return new e(gamLoader, adsFormat, gamUnitData);
+            default:
+                return null;
+        }
+    }
+
+    @Override // io.bidmachine.ads.networks.gam.versions.VersionWrapper
+    public Version getVersion() {
+        VersionInfo version = MobileAds.getVersion();
+        return new Version(version.getMajorVersion(), version.getMinorVersion(), version.getMicroVersion());
+    }
+
+    @Override // io.bidmachine.ads.networks.gam.versions.VersionWrapper
+    public void initialize(Context context) {
+        MobileAds.initialize(context);
+    }
+
+    @Override // io.bidmachine.ads.networks.gam.versions.VersionWrapper
+    public boolean isGAMPresent(Context context) {
+        return a(context) && a();
+    }
+
+    private boolean a() {
+        try {
+            Class.forName("com.google.android.gms.ads.MobileAds");
+            Class.forName("com.google.android.gms.ads.admanager.AdManagerAdRequest$Builder");
+            Class.forName("com.google.android.gms.ads.admanager.AdManagerAdView");
+            Class.forName("com.google.android.gms.ads.admanager.AdManagerInterstitialAd");
+            Class.forName("com.google.android.gms.ads.rewarded.RewardedAd");
+            return true;
+        } catch (Exception unused) {
+            return false;
+        }
+    }
+}

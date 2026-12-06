@@ -1,0 +1,15 @@
+package com.google.android.gms.internal.ads;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-ads@@25.2.0 */
+/* JADX INFO: loaded from: classes11.dex */
+final /* synthetic */ class zzhxo implements zzhlt {
+    static final /* synthetic */ zzhxo zza = new zzhxo();
+
+    private /* synthetic */ zzhxo() {
+    }
+
+    @Override // com.google.android.gms.internal.ads.zzhlt
+    public final /* synthetic */ zzhns zza(zzhdq zzhdqVar, zzhel zzhelVar) {
+        return zzhxr.zzf((zzhuw) zzhdqVar, zzhelVar);
+    }
+}

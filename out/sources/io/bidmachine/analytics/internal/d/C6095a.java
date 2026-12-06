@@ -1,0 +1,79 @@
+package io.bidmachine.analytics.internal.d;
+
+import io.bidmachine.analytics.internal.e.C6096a;
+import io.bidmachine.analytics.internal.e.b;
+import io.bidmachine.analytics.internal.f.C6097a;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.security.InvalidKeyException;
+import java.security.Key;
+import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.NoSuchAlgorithmException;
+import java.security.PublicKey;
+import java.security.spec.InvalidKeySpecException;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.List;
+import javax.crypto.KeyAgreement;
+import javax.crypto.spec.SecretKeySpec;
+import kotlin.collections.CollectionsKt;
+import kotlin.jvm.internal.DefaultConstructorMarker;
+
+/* JADX INFO: renamed from: io.bidmachine.analytics.internal.d.a, reason: case insensitive filesystem */
+/* JADX INFO: loaded from: classes4.dex */
+public final class C6095a {
+
+    /* JADX INFO: renamed from: a, reason: collision with root package name */
+    private final byte[] f10162a;
+    private final String b;
+    private final byte[] c;
+    private final boolean d;
+    private final byte[] e;
+    private final Key f;
+    private final b g;
+
+    public C6095a(byte[] bArr, String str, byte[] bArr2, boolean z) {
+        this.f10162a = bArr;
+        this.b = str;
+        this.c = bArr2;
+        this.d = z;
+        KeyPair keyPairA = new C6097a().a();
+        this.e = keyPairA.getPublic().getEncoded();
+        this.f = keyPairA.getPrivate();
+        this.g = new C6096a();
+    }
+
+    public final Key a() {
+        return a(this.f, this.e, this.f10162a);
+    }
+
+    public final byte[] b() {
+        return this.e;
+    }
+
+    public final Key a(Key key, byte[] bArr, byte[] bArr2) {
+        return new SecretKeySpec(this.g.a(a(key, bArr2), this.d ? a(bArr, bArr2) : null, this.c), this.b);
+    }
+
+    private final byte[] a(Key key, byte[] bArr) throws InvalidKeySpecException, NoSuchAlgorithmException, InvalidKeyException {
+        PublicKey publicKeyGeneratePublic = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(bArr));
+        KeyAgreement keyAgreement = KeyAgreement.getInstance("ECDH");
+        keyAgreement.init(key);
+        keyAgreement.doPhase(publicKeyGeneratePublic, true);
+        return keyAgreement.generateSecret();
+    }
+
+    public /* synthetic */ C6095a(byte[] bArr, String str, byte[] bArr2, boolean z, int i, DefaultConstructorMarker defaultConstructorMarker) {
+        this(bArr, str, (i & 4) != 0 ? null : bArr2, (i & 8) != 0 ? false : z);
+    }
+
+    private final byte[] a(byte[] bArr, byte[] bArr2) throws IOException {
+        List listMutableListOf = CollectionsKt.mutableListOf(ByteBuffer.wrap(bArr), ByteBuffer.wrap(bArr2));
+        CollectionsKt.sort(listMutableListOf);
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        byteArrayOutputStream.write(((ByteBuffer) listMutableListOf.get(0)).array());
+        byteArrayOutputStream.write(((ByteBuffer) listMutableListOf.get(1)).array());
+        return byteArrayOutputStream.toByteArray();
+    }
+}

@@ -1,0 +1,31 @@
+package com.google.android.gms.internal.ads;
+
+import android.content.Context;
+import com.google.common.util.concurrent.ListenableFuture;
+import java.util.concurrent.Callable;
+import org.json.JSONObject;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-ads@@25.2.0 */
+/* JADX INFO: loaded from: classes11.dex */
+public final class zzfdx implements zzfck {
+    final zzhcg zza;
+
+    public zzfdx(zzbhe zzbheVar, zzhcg zzhcgVar, Context context) {
+        this.zza = zzhcgVar;
+    }
+
+    @Override // com.google.android.gms.internal.ads.zzfck
+    public final ListenableFuture zza() {
+        return this.zza.submit(new Callable(this) { // from class: com.google.android.gms.internal.ads.zzfdw
+            @Override // java.util.concurrent.Callable
+            public final /* synthetic */ Object call() {
+                return new zzfdy(new JSONObject());
+            }
+        });
+    }
+
+    @Override // com.google.android.gms.internal.ads.zzfck
+    public final int zzb() {
+        return 45;
+    }
+}

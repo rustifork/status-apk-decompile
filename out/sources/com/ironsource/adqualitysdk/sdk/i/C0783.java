@@ -1,0 +1,25 @@
+package com.ironsource.adqualitysdk.sdk.i;
+
+import com.hyprmx.android.sdk.core.DependencyHolder;
+import java.util.ArrayList;
+
+/* JADX INFO: renamed from: com.ironsource.adqualitysdk.sdk.i.Ꭲ, reason: contains not printable characters */
+/* JADX INFO: loaded from: classes13.dex */
+public final class C0783 implements InterfaceC0549 {
+
+    /* JADX INFO: renamed from: ﾒ, reason: contains not printable characters */
+    public final /* synthetic */ C0758 f2124;
+
+    public C0783(C0758 c0758) {
+        this.f2124 = c0758;
+    }
+
+    @Override // com.ironsource.adqualitysdk.sdk.i.InterfaceC0549
+    /* JADX INFO: renamed from: ﾒ */
+    public final Object mo10748(ArrayList arrayList, C0765 c0765) {
+        C0758 c0758 = this.f2124;
+        DependencyHolder dependencyHolder = (DependencyHolder) arrayList.get(0);
+        c0758.getClass();
+        return dependencyHolder.getPreloadedData();
+    }
+}

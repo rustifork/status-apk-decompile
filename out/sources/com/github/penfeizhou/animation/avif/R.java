@@ -1,0 +1,15 @@
+package com.github.penfeizhou.animation.avif;
+
+/* JADX INFO: loaded from: classes9.dex */
+public final class R {
+
+    public static final class string {
+        public static int app_name = 0x7f130025;
+
+        private string() {
+        }
+    }
+
+    private R() {
+    }
+}

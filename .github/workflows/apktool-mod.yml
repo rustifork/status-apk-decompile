@@ -1,0 +1,82 @@
+name: Build Modded APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mod-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install apktool
+        run: |
+          curl -sL -o /tmp/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          printf '#!/bin/sh\nexec java -jar /tmp/apktool.jar "$@"\n' > /tmp/apktool
+          chmod +x /tmp/apktool
+
+      - name: Download APK
+        run: |
+          curl -sL -A "Mozilla/5.0 (Android 13; Mobile) AppleWebKit/537.36" \
+            "https://d.apkpure.com/b/APK/link.socialai.app?version=latest" \
+            -o /tmp/status.apk
+          mkdir -p /tmp/unzip
+          unzip -q /tmp/status.apk -d /tmp/unzip
+
+      - name: Decode
+        run: |
+          /tmp/apktool d -f -o /tmp/out /tmp/unzip/link.socialai.app.apk
+
+      - name: Patch premium/credits (Hermes bytecode)
+        run: |
+          python3 - <<'PY'
+          path = '/tmp/out/assets/index.android.bundle'
+          b = bytearray(open(path, 'rb').read())
+          # isPremium (#26429) -> LoadConstTrue r0; Ret r0
+          off = 0x0093646c
+          b[off:off+4] = bytes([120, 0, 92, 0])
+          # canAffordGemRewind (#40791 useRewindAction @0x24b) -> force r1=true
+          base = 0x00a8c219
+          off2 = base + 0x244
+          patch = bytes([120,1,120,1,120,1,120,1,8,1,1])
+          b[off2:off2+len(patch)] = patch
+          open(path, 'wb').write(b)
+          print('patched', hex(off), 'and', hex(off2))
+          PY
+
+      - name: Build
+        run: |
+          /tmp/apktool b -o /tmp/modded-unsigned.apk /tmp/out
+
+      - name: Sign + zipalign
+        run: |
+          keytool -genkeypair -alias debug -keyalg RSA -keysize 2048 -validity 10000 \
+            -keystore /tmp/debug.keystore -storepass android -keypass android \
+            -dname "CN=debug,O=debug,C=US"
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore /tmp/debug.keystore -storepass android -keypass android \
+            /tmp/modded-unsigned.apk debug
+          BT=$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" | tail -1)
+          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/$BT/zipalign" -f 4 /tmp/modded-unsigned.apk /tmp/modded.apk || cp /tmp/modded-unsigned.apk /tmp/modded.apk
+          ls -lh /tmp/modded.apk
+
+      - name: Upload modded APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: status-modded-apk
+          path: |
+            /tmp/modded.apk
+            /tmp/modded-unsigned.apk
+          if-no-files-found: ignore
+          retention-days: 7

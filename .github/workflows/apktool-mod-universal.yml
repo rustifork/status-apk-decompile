@@ -58,16 +58,6 @@ jobs:
             if [ -d /tmp/split_v7a/lib ]; then mkdir -p /tmp/out/lib; cp -a /tmp/split_v7a/lib/. /tmp/out/lib/; fi
             if [ -d /tmp/split_v7a/assets ]; then mkdir -p /tmp/out/assets; cp -a /tmp/split_v7a/assets/. /tmp/out/assets/; fi
           fi
-          if [ -f /tmp/unzip/config.en.apk ]; then
-            mkdir -p /tmp/split_en
-            unzip -q /tmp/unzip/config.en.apk -d /tmp/split_en
-            if [ -d /tmp/split_en/res ]; then cp -a /tmp/split_en/res/. /tmp/out/res/; fi
-          fi
-          if [ -f /tmp/unzip/config.mdpi.apk ]; then
-            mkdir -p /tmp/split_mdpi
-            unzip -q /tmp/unzip/config.mdpi.apk -d /tmp/split_mdpi
-            if [ -d /tmp/split_mdpi/res ]; then cp -a /tmp/split_mdpi/res/. /tmp/out/res/; fi
-          fi
           ls /tmp/out/lib/* 2>/dev/null | head -5 || true
 
       - name: Build

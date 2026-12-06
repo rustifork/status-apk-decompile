@@ -50,20 +50,28 @@ jobs:
           python3 - <<'PY2'
           import os, struct, zlib, binascii
           def make_9patch():
-              # minimal valid 9-patch 3x3 (1x1 content) with required chunks
+              # minimal valid 9-patch: 4x4 RGBA, 2x2 stretch/content area
               def chunk(t,d):
-                  c=struct.pack('>I',len(d))+t+d+struct.pack('>I',binascii.crc32(t+d)&0xffffffff)
-                  return c
+                  return struct.pack('>I',len(d))+t+d+struct.pack('>I',binascii.crc32(t+d)&0xffffffff)
               raw=b'\x89PNG\r\n\x1a\n'
-              ihdr=struct.pack('>IIBBBBB',3,3,8,6,0,0,0)
-              # black border pixels top/bottom/left/right markers for 9patch
-              # RGBA rows: 3 pixels * 4 bytes = 12 bytes per row
-              row0=b'\x00\x00\x00\x00\xff\x00\x00\xff\x00\x00\x00\x00'
-              row1=b'\xff\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00'
-              row2=b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
-              idat=zlib.compress(b'\x00'+row0+b'\x00'+row1+b'\x00'+row2)
-              npTc=struct.pack('>Biiiiiiiiib',1,0,0,0,0,0,0,0,0,0,0) # simple 9patch chunk
-              return raw+chunk(b'IHDR',ihdr)+chunk(b'npTc',npTc)+chunk(b'IDAT',idat)+chunk(b'IEND',b'')
+              w,h=4,4
+              ihdr=struct.pack('>IIBBBBB',w,h,8,6,0,0,0) # RGBA
+              black=b'\x00\x00\x00\xff'
+              clear=b'\x00\x00\x00\x00'
+              # 9-patch border: top row has stretch marker at x=1,2; left has at y=1,2
+              def px(x,y):
+                  if (x==0 and y==0) or (x==3 and y==0) or (x==0 and y==3) or (x==3 and y==3):
+                      return clear
+                  if y==0 or y==3: # top/bottom border
+                      return black if x in (1,2) else clear
+                  if x==0 or x==3: # left/right border
+                      return black if y in (1,2) else clear
+                  return b'\xff\xff\xff\xff' # content
+              rows=b''
+              for y in range(h):
+                  rows += b'\x00' + b''.join(px(x,y) for x in range(w))
+              idat=zlib.compress(rows)
+              return raw+chunk(b'IHDR',ihdr)+chunk(b'IDAT',idat)+chunk(b'IEND',b'')
           png=make_9patch()
           base='/tmp/out/app/src/main/res'
           n=0
